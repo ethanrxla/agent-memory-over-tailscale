@@ -17,6 +17,11 @@ GLOBAL_PROJECT = "__global__"
 _SSH_REMOTE = re.compile(r"^(?:ssh://)?(?:[^@/]+@)?([^:/]+)[:/](.+?)(?:\.git)?/?$")
 _URL_REMOTE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://(?:[^@/]+@)?([^/:]+)(?::\d+)?/(.+?)(?:\.git)?/?$")
 
+# A console program started by a process that has no console (pythonw.exe, the
+# Windows watcher task, a detached hub) gets a new visible console window.
+# CREATE_NO_WINDOW keeps git in the background; it is 0 off Windows.
+_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+
 
 def normalize_remote(remote: str) -> str | None:
     """Reduce any git remote form to ``host/owner/repo``.
@@ -60,6 +65,7 @@ def _git_remote(repo_root: Path) -> str | None:
             text=True,
             timeout=5,
             check=False,
+            creationflags=_NO_WINDOW,
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -76,6 +82,7 @@ def git_branch(repo_root: Path) -> str | None:
             text=True,
             timeout=5,
             check=False,
+            creationflags=_NO_WINDOW,
         )
     except (OSError, subprocess.SubprocessError):
         return None
