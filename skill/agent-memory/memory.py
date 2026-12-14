@@ -461,7 +461,9 @@ _SSH = re.compile(r"^(?:ssh://)?(?:[^@/]+@)?([^:/]+)[:/](.+?)(?:\.git)?/?$")
 
 def _run(args: list[str]) -> str | None:
     try:
-        r = subprocess.run(args, capture_output=True, text=True, timeout=5, check=False)
+        # CREATE_NO_WINDOW: no console window when the caller has no console (0 off Windows).
+        r = subprocess.run(args, capture_output=True, text=True, timeout=5, check=False,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         return None
     return r.stdout.strip() if r.returncode == 0 and r.stdout.strip() else None

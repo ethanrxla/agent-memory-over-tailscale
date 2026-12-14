@@ -141,3 +141,25 @@ def test_updated_at_index_exists(client: TestClient) -> None:
     names = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='index'")}
     conn.close()
     assert "idx_entries_updated_at" in names
+
+
+def test_git_helpers_never_open_a_console_window(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """The Windows watcher runs under pythonw.exe (no console). A console child
+    started without CREATE_NO_WINDOW then pops up a terminal window per call."""
+    import subprocess
+
+    from agent_memory import projects
+
+    seen: list[int | None] = []
+
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        seen.append(kwargs.get("creationflags"))  # type: ignore[arg-type]
+        return subprocess.CompletedProcess(args, 0, stdout="main\n", stderr="")
+
+    monkeypatch.setattr(projects.subprocess, "run", fake_run)
+    projects._git_remote(tmp_path)
+    projects.git_branch(tmp_path)
+
+    assert seen == [getattr(subprocess, "CREATE_NO_WINDOW", 0)] * 2
+    if hasattr(subprocess, "CREATE_NO_WINDOW"):
+        assert seen[0] == 0x08000000

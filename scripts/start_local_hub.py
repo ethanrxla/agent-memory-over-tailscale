@@ -41,7 +41,9 @@ def _tailscale_ip() -> str | None:
     if not exe:
         return None
     try:
-        out = subprocess.run([exe, "ip", "-4"], capture_output=True, text=True, timeout=5, check=False)
+        # CREATE_NO_WINDOW: no console window when the hub was started detached (0 off Windows).
+        out = subprocess.run([exe, "ip", "-4"], capture_output=True, text=True, timeout=5, check=False,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError):
         return None
     lines = out.stdout.strip().splitlines()
